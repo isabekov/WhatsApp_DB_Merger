@@ -1222,8 +1222,11 @@ def merge_wa(paths, out_path, log=print):
     out.text_factory = lambda b: b.decode('utf-8', 'surrogateescape')
     tcon = open_ro(tpl)
     rows = tcon.execute("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL").fetchall()
+    virtual = {n for t, n, s in rows if t == 'table' and s.upper().startswith('CREATE VIRTUAL')}
+    # creating a full-text table also creates its shadow tables
+    shadow = {v + sfx for v in virtual for sfx in FTS_SHADOW}
     for t, n, s in rows:
-        if t == 'table' and not n.startswith('sqlite_'):
+        if t == 'table' and not n.startswith('sqlite_') and n not in shadow:
             out.execute(s)
     log('wa.db: schema from %s' % label(tpl))
     keyed = {'wa_contacts': 'jid', 'wa_vnames': 'jid', 'wa_group_descriptions': 'jid',
